@@ -614,24 +614,24 @@ def test_baseline_snapshot_policy_schema_versions_gate_the_legacy_drift_timeline
     from scripts.web.prepare_snapshot import SnapshotError, validate_snapshot_policy_schema
 
     policy_path = Path(__file__).resolve().parents[1] / "web" / "snapshot.policy.json"
-    archived = json.loads(policy_path.read_text(encoding="utf-8"))
+    current = json.loads(policy_path.read_text(encoding="utf-8"))
+    assert current["schemaVersion"] == "1.2.0"
+    validate_snapshot_policy_schema(current)
+
+    archived = json.loads(json.dumps(current))
+    archived["schemaVersion"] = "1.1.0"
+    timeline_path = "approved_results/drift_error_timeline.csv"
+    archived["members"]["driftErrorTimeline"] = timeline_path
+    archived["expectedHeaders"]["driftErrorTimeline"] = ["date"]
+    archived["expectedCounts"]["driftErrorTimelineRows"] = 1
+    archived["publicOutputs"]["driftErrorTimeline"] = "drift_error_timeline.csv"
+    archived["memberSha256"][timeline_path] = "fixture"
     validate_snapshot_policy_schema(archived)
 
     missing_archived_timeline = json.loads(json.dumps(archived))
     del missing_archived_timeline["members"]["driftErrorTimeline"]
     with pytest.raises(SnapshotError, match="requires the archived B3 drift timeline"):
         validate_snapshot_policy_schema(missing_archived_timeline)
-
-    current = json.loads(json.dumps(archived))
-    current["schemaVersion"] = "1.2.0"
-    del current["members"]["driftErrorTimeline"]
-    del current["expectedHeaders"]["driftErrorTimeline"]
-    del current["expectedCounts"]["driftErrorTimelineRows"]
-    del current["publicOutputs"]["driftErrorTimeline"]
-    for member in list(current["memberSha256"]):
-        if "drift_error_timeline.csv" in member.lower():
-            del current["memberSha256"][member]
-    validate_snapshot_policy_schema(current)
 
     forged_current_timeline = json.loads(json.dumps(current))
     forged_current_timeline["expectedCounts"]["driftAlertRows"] = 1

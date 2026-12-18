@@ -1,10 +1,14 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
 import test from "node:test";
 import { loadFeatureDrift } from "../dist/assets/data/featureDrift.js";
 import { monitoringTabFromRoute, renderMonitoringFeatureDrift, renderReplayFeatureDriftCard } from "../dist/assets/featureDriftView.js";
 
 const sidecarDirectory = new URL("../dist/feature-drift/current/", import.meta.url);
+if (!existsSync(new URL("feature_drift_manifest.json", sidecarDirectory))) {
+  test("optional Feature Drift sidecar is not present", { skip: "No verified local diagnostic artifact was published" }, () => {});
+} else {
 const manifestBytes = new Uint8Array(await readFile(new URL("feature_drift_manifest.json", sidecarDirectory)));
 const manifest = JSON.parse(new TextDecoder().decode(manifestBytes));
 const fileNames = [
@@ -116,3 +120,5 @@ test("Feature Drift loader rejects a package for a different frozen replay", asy
   assert.equal(loaded.status, "error");
   if (loaded.status === "error") assert.match(loaded.message, /replayId/i);
 });
+
+}

@@ -20,7 +20,7 @@ npm run preview
 
 On macOS or Linux, activate with `source .venv/bin/activate`. Open `http://localhost:4173` after `npm run preview`. `npm run dev` builds the verified static snapshot and starts the preview server. `npm ci` uses the checked-in `package-lock.json`.
 
-Build output, extracted snapshot files, and generated diagnostic packages are ignored by Git. A fresh checkout has no local `data/` run artifacts; the dashboard’s pinned handoff bundle is tracked, while the optional Feature Drift diagnostic sidecar is published only when its verified source artifact is available locally.
+Build output, extracted snapshot files, and generated diagnostic packages are ignored by Git. A fresh checkout has no local `data/` run artifacts; the dashboard’s pinned handoff bundle is tracked, while the optional Feature Drift diagnostic sidecar is published only when its verified source artifact is available locally. Tests that require the sidecar are skipped when that artifact is absent.
 
 ## What the dashboard shows
 
