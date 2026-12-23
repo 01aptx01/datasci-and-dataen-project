@@ -1,9 +1,51 @@
 <div align="center">
   <h1>DSDN Portfolio Volatility Pipeline</h1>
-  <p>ระบบข้อมูลและการทดลองพยากรณ์ความผันผวนรายสินทรัพย์และความเสี่ยงพอร์ต ETF</p>
+  <p>End-to-end MLOps &amp; data pipeline for ETF volatility forecasting (<code>SPY</code>, <code>IEF</code>, <code>GLD</code>) with data contracts, historical replay, ADWIN drift monitoring, and checksum-verified snapshots.</p>
+
+  [![CI](https://github.com/01aptx01/datasci-and-dataen-project/actions/workflows/ci.yml/badge.svg)](https://github.com/01aptx01/datasci-and-dataen-project/actions/workflows/ci.yml)
+  ![Python](https://img.shields.io/badge/Python-3.10-3776AB?logo=python&logoColor=white)
+  ![Docker](https://img.shields.io/badge/Docker-uv%20locked-2496ED?logo=docker&logoColor=white)
+  ![Parquet](https://img.shields.io/badge/Storage-Parquet%20%2F%20PyArrow-018EF5)
+  ![Drift](https://img.shields.io/badge/Drift-River%20ADWIN-0F766E)
+  ![TypeScript](https://img.shields.io/badge/Dashboard-TypeScript-3178C6?logo=typescript&logoColor=white)
+  ![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)
+
+  <br/>
 
   [ภาพรวม Pipeline](docs/pipeline.md) · [คู่มือรันครบลำดับ](docs/RUN_GUIDE.md) · [ผลการทดลอง](docs/ml-results/README.md) · [คู่มือ Dashboard](web/DASHBOARD_GUIDE.md)
 </div>
+
+> **English Summary:** A reproducible daily batch MLOps &amp; data-engineering pipeline forecasting 5-day realized volatility and covariance-based portfolio risk for `SPY`, `IEF`, and `GLD`. Built with strict data contracts and XNYS trading-calendar validation, point-in-time feature/label lineage, checkpointed historical replay with label-maturity gating, a Champion–Challenger **ADWIN** drift policy (`river`), SHA-256 verified handoff bundles, a static TypeScript Review Dashboard, multi-stage `Dockerfile`, and GitHub Actions CI (`python-ci`, `web-ci`, `docker-ci`).
+
+### Key Verified Snapshot Results (`2025-10-01` – `2026-09-25`, 729 Matched Pairs)
+
+| Model | Macro MAE (pp) | Macro RMSE (pp) | Role |
+| --- | ---: | ---: | --- |
+| **B3 · Online SGD** | **4.89** | **9.34** | Challenger (updated only on mature labels) |
+| B4 · HAR-X OLS | 5.11 | 9.47 | Retrospective econometric benchmark |
+| B2 · Static SGD | 5.25 | 9.90 | Initial &amp; final Champion (Validation cutover) |
+| B1 · Rolling Mean | 5.93 | 10.00 | Baseline |
+| B0 · Naive Persistence | 7.59 | 11.92 | Baseline |
+
+- **Champion ADWIN policy replay:** `243` mature errors observed per ETF (`SPY`, `IEF`, `GLD`), `0` false alerts, `0` model switches (promotion behavior verified via synthetic tests).
+- **Feature Drift diagnostic:** `11,904` Test metric rows (Wasserstein W1 / PSI) with SHA-256 verified source lineage.
+- Full evidence and caveats: [`docs/ml-results/06_champion_adwin_only.md`](docs/ml-results/06_champion_adwin_only.md).
+
+## Review Dashboard Preview
+
+Static read-only TypeScript dashboard consuming checksum-verified snapshot bundles (`npm test` builds and runs 39 automated checks):
+
+**Portfolio Risk &amp; Interactive Weight Allocation (`#/portfolio`)**
+
+![ETF Portfolio Volatility Dashboard](docs/assets/dashboard-overview.png)
+
+**Historical Replay — Forecast vs Actual with Maturity Gating (`#/replay`)**
+
+![Historical Replay Forecast vs Actual](docs/assets/dashboard-replay.png)
+
+**Champion–Challenger ADWIN Policy Monitoring (`#/monitoring?tab=policy`)**
+
+![Champion-Challenger Policy Monitoring](docs/assets/dashboard-monitoring.png)
 
 ## Table of Contents
 - [About](#about)
@@ -86,7 +128,24 @@ python -m pip install "pytest>=8.0.0,<8.4.0"
 
 For notebook execution tools as well, install the development group with `uv sync --locked --group dev` instead.
 
-### Quick Start
+### Quick Start (Makefile &amp; Docker)
+
+```bash
+make sync          # uv sync --locked --group dev
+make test-fast     # run deterministic Python test suite
+make test-web      # build snapshot, typecheck, and run 39 web tests
+make dashboard     # serve Review Dashboard on http://localhost:4173
+make docker-build  # build multi-stage Python 3.10 runtime image
+```
+
+Or run directly inside the container:
+
+```bash
+docker build -t etf-volatility-pipeline:local .
+docker run --rm etf-volatility-pipeline:local python -m src.ingestion.run --help
+```
+
+### Quick Start (Pipeline Stages)
 
 The first pipeline stage fetches data and writes generated artifacts under the ignored `data/` directory. Run it from the repository root:
 

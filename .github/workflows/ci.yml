@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  python-ci:
+    name: Python (Contract, Replay & Drift Tests)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Set up Python 3.10 and sync locked deps
+        run: |
+          uv python install 3.10
+          uv sync --locked --group dev
+
+      - name: Run pytest suite
+        run: uv run --locked pytest -q --durations=10
+
+  web-ci:
+    name: Web Dashboard (Snapshot, Typecheck, Build & Tests)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Set up Python 3.10 and sync runtime deps
+        run: |
+          uv python install 3.10
+          uv sync --locked --no-dev
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install web dependencies and run tests
+        working-directory: web
+        run: |
+          npm ci
+          PATH="$PWD/../.venv/bin:$PATH" npm test
+
+  docker-ci:
+    name: Docker (Image Build & Runtime Smoke Check)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build pipeline image
+        run: docker build -t etf-volatility-pipeline:ci .
+
+      - name: Smoke-test container imports
+        run: |
+          docker run --rm etf-volatility-pipeline:ci \
+            python -c "import src.ingestion.run, src.features.run, src.ml_replay, river, sklearn, pyarrow; print('DOCKER RUNTIME OK')"
