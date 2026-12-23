@@ -1,0 +1,14 @@
+.git
+.gitignore
+.venv
+__pycache__
+*.py[cod]
+.pytest_cache
+data
+logs
+notebooks
+web/node_modules
+web/dist
+docs/assets
+.env
+*.env

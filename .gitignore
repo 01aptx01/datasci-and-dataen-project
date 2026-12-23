@@ -53,3 +53,7 @@ internal-docs/
 .playwright-cli/
 tasks/
 sites/
+# Runtime logs & local web build outputs
+logs/*.jsonl
+web/dist/
+web/node_modules/
